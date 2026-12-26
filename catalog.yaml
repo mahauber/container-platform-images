@@ -100,9 +100,11 @@ images:
         tests:
           - [node, -e, "require('assert').equal(process.versions.node.split('.')[0], '24')"]
       "24-dev":
-        builder: apko
-        path: node/24-dev
+        builder: buildkit
+        path: node/dev
+        parent: node:24
         eol: "2028-04-30"
+        args: { NPM: "12.2.3" }
         user: "0"
         tests:
           - [sh, -c, "npm --version && cc --version"]

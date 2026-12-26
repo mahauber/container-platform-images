@@ -14,6 +14,14 @@
     },
     {
       "customType": "regex",
+      "description": "npm in the -dev images",
+      "managerFilePatterns": ["/^catalog\\.yaml$/"],
+      "matchStrings": ["NPM: \"(?<currentValue>[0-9.]+)\""],
+      "depNameTemplate": "npm",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "description": "Local registry in hack/setup.sh",
       "managerFilePatterns": ["/^hack/setup\\.sh$/"],
       "matchStrings": [
@@ -35,6 +43,7 @@
     {
       "description": "A new version line is a new variant in catalog.yaml, not an update",
       "matchFileNames": ["catalog.yaml"],
+      "matchDatasources": ["docker"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },

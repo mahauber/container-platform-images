@@ -16,4 +16,8 @@
 - Alpine keeps only the newest version of a package in its index. An old release cannot be rebuilt; roll back by digest.
 - `nodejs-current` in Alpine lags behind upstream, `nodejs` (LTS) does not.
 - A tool from Alpine that is written in Go carries its own modules. Fixes for them arrive only with a new package.
+- The npm package of Alpine bundles outdated modules with known vulnerabilities, `node:*-dev` installs npm from the
+  npm registry instead.
+- Trivy recognises no distribution in the Debian SBOMs of Syft and reports nothing. Changing the scanner means changing
+  the SBOM generator too.
 - GitHub disables schedules in public repositories after 60 days without activity.
