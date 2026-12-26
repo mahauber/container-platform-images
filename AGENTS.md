@@ -8,6 +8,11 @@
 - The pipeline runs one job chain per variant and one matrix per level. A fourth level of parents needs another
   `level` job in `.github/workflows/images.yml`; the plan job fails until it exists.
 
+## Decisions
+
+- Decisions live in `docs/decisions/`. Change one by adding a record that supersedes it, and update the affected section
+  of `docs/architecture/` in the same change.
+
 ## Sources
 
 - New content needs a pin in the repository: digest, lockfile hash or `ADD --checksum`. Do not loosen `cli/lib/sources.ts`

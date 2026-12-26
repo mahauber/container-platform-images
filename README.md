@@ -82,6 +82,9 @@ cosign verify ghcr.io/mahauber/container-platform-images/python:3.14 \
 Signatures are keyless: GitHub's identity token replaces a key, and the workflow name becomes part of the public Rekor
 log. Set `COSIGN_KEY` and `COSIGN_PUBLIC_KEY` to a file or a KMS URI to sign with a key of your own and without the log.
 
+Why it is built this way: [docs/decisions](docs/decisions/README.md). The concept with diagrams, in German:
+[docs/architecture](docs/architecture/README.md).
+
 ## Development
 
 ```sh
