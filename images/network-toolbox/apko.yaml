@@ -1,0 +1,26 @@
+include: images/alpine/3.24/apko.yaml
+
+contents:
+  packages:
+    - bash
+    - bind-tools
+    - curl
+    - ethtool
+    - git
+    - iperf3
+    - iproute2
+    - iputils
+    - jq
+    - lsof
+    - mtr
+    - netcat-openbsd
+    - nmap
+    - openssh-client-default
+    - openssl
+    - socat
+    - strace
+    - tcpdump
+    - traceroute
+    - vim
+
+cmd: /bin/bash

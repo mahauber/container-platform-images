@@ -1,0 +1,6 @@
+# Accepted findings. After the expiry date the finding counts again.
+#   - cve: CVE-2026-0001
+#     image: python          optional, all images without it
+#     reason: The affected module is not part of the image
+#     expires: "2027-01-31"
+exceptions: []

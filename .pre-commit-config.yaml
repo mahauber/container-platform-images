@@ -1,0 +1,11 @@
+repos:
+  - repo: local
+    hooks:
+      - { id: catalog, name: catalogue, language: system, entry: bun run cli/main.ts check, pass_filenames: false }
+      - { id: biome, name: biome, language: system, entry: biome check, files: '^(cli|e2e)/.*\.ts$' }
+      - { id: hadolint, name: hadolint, language: system, entry: hadolint, files: Dockerfile$ }
+      - { id: shellcheck, name: shellcheck, language: system, entry: shellcheck -x, files: \.sh$ }
+      - { id: shfmt, name: shfmt, language: system, entry: shfmt -d -i 2 -ci, files: \.sh$ }
+      - { id: actionlint, name: actionlint, language: system, entry: actionlint, files: ^\.github/workflows/ }
+      - { id: zizmor, name: zizmor, language: system, entry: zizmor --offline, files: ^\.github/workflows/ }
+      - { id: betterleaks, name: betterleaks, language: system, entry: betterleaks git --redact, pass_filenames: false }

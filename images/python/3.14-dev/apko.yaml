@@ -1,0 +1,20 @@
+include: images/alpine/3.24/apko.yaml
+
+contents:
+  packages:
+    - build-base
+    - git
+    - py3-pip
+    - python3
+    - python3-dev
+    - uv
+
+accounts:
+  run-as: "0"
+
+environment:
+  LANG: C.UTF-8
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+cmd: /bin/sh

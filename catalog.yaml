@@ -1,0 +1,213 @@
+# Platforms every image is built for
+platforms:
+  - linux/amd64
+  - linux/arm64
+
+# Lowest severity that triggers a rebuild and blocks a release when a fix exists
+severity: high
+
+# Every variant is a release unit of its own: <image>:<variant>, plus <variant>-<yyyymmdd>.<n>.
+# Keys can stand on the image as default for all variants or on the variant; tests are added up.
+#   builder   apko (apko.yaml) or buildkit (Dockerfile)
+#   path      folder below images/, default <image>
+#   parent    variant in this catalogue that it builds on
+#   args      build arguments of the Dockerfile
+#   eol       date from which the source gets no more security fixes
+#   user      expected user, default 65532
+#   tests     commands that must exit 0 in the read-only container without network
+#   hold      reason why the variant must not be released, for example after a rollback
+#
+# Flavors: no suffix is the small runtime on Alpine, -debian the runtime on glibc,
+# -dev adds package manager and compiler for build stages and runs as root.
+images:
+  static:
+    builder: apko
+    variants:
+      stable: { eol: "2028-06-01" }
+
+  alpine:
+    builder: apko
+    tests:
+      - [test, -s, /etc/ssl/certs/ca-certificates.crt]
+    variants:
+      "3.24":
+        path: alpine/3.24
+        eol: "2028-06-01"
+        tests:
+          - [grep, -q, "^VERSION_ID=3.24", /etc/os-release]
+      "3.23":
+        path: alpine/3.23
+        eol: "2027-11-01"
+        tests:
+          - [grep, -q, "^VERSION_ID=3.23", /etc/os-release]
+
+  debian-slim:
+    builder: buildkit
+    variants:
+      trixie:
+        eol: "2030-06-30"
+        args:
+          UPSTREAM: docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+        tests:
+          - [grep, -q, "^VERSION_CODENAME=trixie", /etc/os-release]
+          - [test, -s, /etc/ssl/certs/ca-certificates.crt]
+
+  python:
+    parent: alpine:3.24
+    tests:
+      - [python3, -c, "import bz2, ctypes, lzma, readline, sqlite3, ssl, uuid, zlib"]
+    variants:
+      "3.14":
+        builder: apko
+        path: python/3.14
+        eol: "2028-06-01"
+        tests:
+          - [python3, -c, "import sys; assert sys.version_info[:2] == (3, 14)"]
+      "3.14-dev":
+        builder: apko
+        path: python/3.14-dev
+        eol: "2028-06-01"
+        user: "0"
+        tests:
+          - [sh, -c, "pip --version && uv --version && cc --version"]
+      "3.14-debian":
+        builder: buildkit
+        path: python/debian
+        parent: debian-slim:trixie
+        eol: "2030-06-30"
+        args:
+          UPSTREAM: docker.io/library/python:3.14.11-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+        tests:
+          - [python3, -c, "import sys; assert sys.version_info[:2] == (3, 14)"]
+      "3.13":
+        builder: buildkit
+        path: python/alpine
+        eol: "2028-06-01"
+        args:
+          UPSTREAM: docker.io/library/python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+        tests:
+          - [python3, -c, "import sys; assert sys.version_info[:2] == (3, 13)"]
+
+  node:
+    parent: alpine:3.24
+    tests:
+      - [node, -e, "require('crypto').createHash('sha256').update('x').digest('hex')"]
+    variants:
+      "24":
+        builder: apko
+        path: node/24
+        eol: "2028-04-30"
+        tests:
+          - [node, -e, "require('assert').equal(process.versions.node.split('.')[0], '24')"]
+      "24-dev":
+        builder: apko
+        path: node/24-dev
+        eol: "2028-04-30"
+        user: "0"
+        tests:
+          - [sh, -c, "npm --version && cc --version"]
+      "26":
+        builder: buildkit
+        path: node/alpine
+        eol: "2028-06-01"
+        args:
+          UPSTREAM: docker.io/library/node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f
+        tests:
+          - [node, -e, "require('assert').equal(process.versions.node.split('.')[0], '26')"]
+      "26-debian":
+        builder: buildkit
+        path: node/debian
+        parent: debian-slim:trixie
+        eol: "2029-04-30"
+        args:
+          UPSTREAM: docker.io/library/node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
+        tests:
+          - [node, -e, "require('assert').equal(process.versions.node.split('.')[0], '26')"]
+
+  java:
+    builder: buildkit
+    path: java/alpine
+    parent: alpine:3.24
+    eol: "2028-06-01"
+    tests:
+      - [sh, -c, "keytool -list -cacerts -storepass changeit | grep -c trustedCertEntry"]
+    variants:
+      "25":
+        args: { PACKAGE: openjdk25-jre-headless }
+        tests:
+          - [sh, -c, "java -version 2>&1 | grep -q 'version \"25'"]
+      "25-dev":
+        args: { PACKAGE: openjdk25-jdk, RUN_AS: "0" }
+        user: "0"
+        tests:
+          - [sh, -c, "javac -version 2>&1 | grep -q 'javac 25'"]
+      "25-debian":
+        path: java/debian
+        parent: debian-slim:trixie
+        eol: "2030-06-30"
+        args:
+          UPSTREAM: docker.io/library/eclipse-temurin:25.0.5.1_2-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
+        tests:
+          - [sh, -c, "java -version 2>&1 | grep -q 'version \"25'"]
+      "21":
+        args: { PACKAGE: openjdk21-jre-headless }
+        tests:
+          - [sh, -c, "java -version 2>&1 | grep -q 'version \"21'"]
+      "21-dev":
+        args: { PACKAGE: openjdk21-jdk, RUN_AS: "0" }
+        user: "0"
+        tests:
+          - [sh, -c, "javac -version 2>&1 | grep -q 'javac 21'"]
+
+  dotnet:
+    parent: alpine:3.24
+    variants:
+      "10.0":
+        builder: apko
+        path: dotnet/10.0
+        eol: "2028-06-01"
+        tests:
+          - [sh, -c, "dotnet --list-runtimes | grep -q '^Microsoft.AspNetCore.App 10.0'"]
+      "10.0-dev":
+        builder: apko
+        path: dotnet/10.0-dev
+        eol: "2028-06-01"
+        user: "0"
+        tests:
+          - [sh, -c, "dotnet --list-sdks | grep -q '^10.0'"]
+      "11.0":
+        builder: buildkit
+        path: dotnet/alpine
+        eol: "2028-06-01"
+        args:
+          UPSTREAM: mcr.microsoft.com/dotnet/aspnet:11.0.1-alpine3.24@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c
+        tests:
+          - [sh, -c, "dotnet --list-runtimes | grep -q '^Microsoft.AspNetCore.App 11.0'"]
+
+  nginx:
+    builder: buildkit
+    parent: alpine:3.24
+    variants:
+      "1.30":
+        eol: "2028-06-01"
+        tests:
+          - [sh, -c, "nginx -v 2>&1 | grep -q 'nginx/1.30'"]
+          - [nginx, -t]
+
+  network-toolbox:
+    builder: apko
+    parent: alpine:3.24
+    variants:
+      stable:
+        eol: "2028-06-01"
+        tests:
+          - [sh, -c, "for tool in curl dig jq mtr nc nmap openssl socat tcpdump; do command -v $tool || exit 1; done"]
+
+  azure-cli:
+    builder: buildkit
+    parent: python:3.14-debian
+    variants:
+      "2":
+        eol: "2030-06-30"
+        tests:
+          - [az, version]

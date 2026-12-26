@@ -1,0 +1,49 @@
+name: rollback
+run-name: rollback ${{ inputs.variant }} to ${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Variant such as python:3.14
+        required: true
+        type: string
+      target:
+        description: Release tag or digest to go back to
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: images-main
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_REGISTRY: ghcr.io/${{ github.repository }}
+      SIGNER_ISSUER: https://token.actions.githubusercontent.com
+      SIGNER_IDENTITY: ^https://github\.com/${{ github.repository }}/\.github/workflows/images\.yml@refs/heads/main$
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun cosign crane
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - env:
+          VARIANT: ${{ inputs.variant }}
+          TARGET: ${{ inputs.target }}
+        run: bun run cli/main.ts rollback "$VARIANT" "$TARGET"

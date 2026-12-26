@@ -1,0 +1,11 @@
+include: images/alpine/3.24/apko.yaml
+
+contents:
+  packages:
+    - aspnetcore10-runtime
+
+environment:
+  ASPNETCORE_HTTP_PORTS: "8080"
+  DOTNET_RUNNING_IN_CONTAINER: "true"
+
+cmd: /usr/bin/dotnet --info

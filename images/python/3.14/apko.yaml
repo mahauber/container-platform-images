@@ -1,0 +1,12 @@
+include: images/alpine/3.24/apko.yaml
+
+contents:
+  packages:
+    - python3
+
+environment:
+  LANG: C.UTF-8
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+cmd: /usr/bin/python3

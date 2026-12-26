@@ -1,0 +1,253 @@
+name: images
+run-name: images (${{ github.event.schedule || inputs.reason || github.event_name }})
+
+on:
+  push:
+    branches: [main]
+    paths: [catalog.yaml, exceptions.yaml, "images/**", "cli/**", mise.toml, .github/workflows/images.yml]
+  pull_request:
+    paths: [catalog.yaml, exceptions.yaml, "images/**", "cli/**", mise.toml, .github/workflows/images.yml]
+  schedule:
+    - cron: "17 2 * * *"
+    - cron: "43 5,11,17,23 * * *"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the run is started, recorded in the provenance
+        required: true
+        type: string
+      cve:
+        description: Rebuild every published image that contains this CVE
+        type: string
+      images:
+        description: Images or variants, separated by spaces; "all" for every image
+        type: string
+      force:
+        description: Release even when nothing changed
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: images-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository }}
+  SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+  SOURCE_REVISION: ${{ github.sha }}
+  BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  SIGNER_IDENTITY: ^https://github\.com/${{ github.repository }}/\.github/workflows/images\.yml@refs/heads/main$
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      images: ${{ steps.plan.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CVE: ${{ inputs.cve }}
+          IMAGES: ${{ inputs.images }}
+        run: |
+          selection=()
+          case "$EVENT" in
+            schedule)
+              if [[ "$SCHEDULE" == "17 2 * * *" ]]; then selection+=(--all); else selection+=(--vulnerable); fi
+              ;;
+            workflow_dispatch)
+              if [[ -n "$CVE" ]]; then selection+=(--cve "$CVE"); fi
+              if [[ "$IMAGES" == all ]]; then
+                selection+=(--all)
+              else
+                for image in $IMAGES; do selection+=(--image "$image"); done
+              fi
+              ;;
+            *)
+              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then selection+=(--since "$BEFORE"); else selection+=(--all); fi
+              ;;
+          esac
+          images="$(bun run cli/main.ts plan "${selection[@]}")"
+          echo "$images"
+          echo "images=$images" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.images != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      seals: ${{ steps.build.outputs.seals }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          name: image-blueprint
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: build
+        env:
+          IMAGES: ${{ needs.plan.outputs.images }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          seals="$(bun run cli/main.ts build "$IMAGES" ${FORCE:+"$FORCE"})"
+          echo "seals=$seals" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidates
+          path: out
+          compression-level: 0
+          retention-days: 1
+
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidates
+          path: out
+      - run: bun run cli/main.ts verify --platform "linux/${{ matrix.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verdicts-${{ matrix.arch }}
+          path: |
+            out/*/*/verify-*.json
+            out/*/*/scan-*.json
+          retention-days: 14
+
+  publish:
+    needs: [build, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun cosign crane
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: verdicts-*
+          merge-multiple: true
+          path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidates
+          path: out
+      - env:
+          SEALS: ${{ needs.build.outputs.seals }}
+          REASON: ${{ inputs.reason || github.event.schedule || github.event_name }}
+        run: bun run cli/main.ts publish --seals "$SEALS" --reason "$REASON"
+      - if: always()
+        run: bun run cli/main.ts summary | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  check:
+    needs: [build, verify]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: bun run cli/main.ts summary | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  report:
+    needs: [plan, build, verify, publish]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun cosign crane grype
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Open image findings
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+        run: ./hack/report-issue.sh

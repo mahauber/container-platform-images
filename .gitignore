@@ -1,0 +1,5 @@
+.DS_Store
+.local/
+out/
+mise.local.*
+docs/architecture/*.pdf

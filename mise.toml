@@ -1,0 +1,52 @@
+[settings]
+lockfile = true
+
+[env]
+_.file = ".local/env"
+BUILDX_BUILDER = "image-blueprint"
+
+[tools]
+actionlint = "1.7.12"
+apko = "1.5.26"
+betterleaks = "2.0.3"
+biome = "2.6.12"
+bun = "1.5.0"
+cosign = "3.1.7"
+crane = "0.22.1"
+grype = "0.124.0"
+hadolint = "2.17.0"
+prek = "0.6.2"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+syft = "1.58.0"
+uv = "0.14.0"
+zizmor = "1.33.1"
+
+[tasks.images]
+description = "Run the image CLI: mise run images <command> [options]"
+run = "bun run cli/main.ts"
+raw = true
+
+[tasks.setup]
+description = "Create the local builder, registry and signing key"
+run = "./hack/setup.sh"
+
+[tasks.teardown]
+description = "List the local builder, registry and key; delete them with: mise run teardown --confirm"
+run = "./hack/teardown.sh"
+
+[tasks.lint]
+description = "Run every static check"
+run = "prek run --all-files"
+
+[tasks.test]
+description = "Run the unit tests"
+run = "bun test cli"
+
+[tasks."test:e2e"]
+description = "Build, publish and cascade against the local registry"
+run = "bun test e2e"
+
+[tasks."lock:azure-cli"]
+description = "Resolve images/azure-cli/requirements.txt from requirements.in"
+run = "uv pip compile --quiet --universal --python-version 3.14 --generate-hashes --no-header --output-file images/azure-cli/requirements.txt images/azure-cli/requirements.in"

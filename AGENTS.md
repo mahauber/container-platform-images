@@ -1,0 +1,16 @@
+# Instructions for agents
+
+- `catalog.yaml` is the only list of images. A new image needs an entry and a folder below `images/`, nothing else.
+- Image builds run in GitHub Actions. Do not build the catalogue on a workstation; `mise run lint` and `mise run test`
+  are the local checks.
+- Provider-specific logic stays in the workflow files. The CLI in `cli/` must run unchanged on GitLab and Azure DevOps.
+
+## Traps
+
+- Grype finds nothing in the SBOM apko writes, because it does not recognise the distribution in it, and reports
+  success. Syft creates every SBOM, and a scan without a distribution counts as failed.
+- apko runs no package triggers. Alpine fills the Java trust store in one, so Java images use a Dockerfile.
+- Alpine keeps only the newest version of a package in its index. An old release cannot be rebuilt; roll back by digest.
+- `nodejs-current` in Alpine lags behind upstream, `nodejs` (LTS) does not.
+- A tool from Alpine that is written in Go carries its own modules. Fixes for them arrive only with a new package.
+- GitHub disables schedules in public repositories after 60 days without activity.
