@@ -123,13 +123,42 @@ export function levels(images: Image[]): Image[][] {
   return result;
 }
 
+export type Job = {
+  id: string;
+  builder: Builder;
+  folder: string;
+  artifact: string;
+  parentFolder: string;
+  parentArtifact: string;
+};
+
+export function jobs(catalog: Catalog, images: Image[]): Job[][] {
+  const selected = new Set(images.map((image) => image.id));
+  const folder = (image?: Image) => (image ? `${image.name}/${image.tag}` : "");
+  const artifact = (image?: Image) => (image ? `${image.name}-${image.tag}` : "");
+  return levels(images).map((level) =>
+    level.map((image) => {
+      const parent = image.parent && selected.has(image.parent) ? catalog.images.get(image.parent) : undefined;
+      return {
+        id: image.id,
+        builder: image.builder,
+        folder: folder(image),
+        artifact: artifact(image),
+        parentFolder: folder(parent),
+        parentArtifact: artifact(parent),
+      };
+    }),
+  );
+}
+
 export function lineage(catalog: Catalog, image: Image): Image[] {
   const parent = image.parent && catalog.images.get(image.parent);
   return parent ? [...lineage(catalog, parent), image] : [image];
 }
 
 export function changedImages(catalog: Catalog, files: string[]): string[] {
-  if (files.some((file) => file === "mise.toml" || file.startsWith("cli/"))) return [...catalog.images.keys()];
+  const tool = (file: string) => file === "mise.toml" || (file.startsWith("cli/") && !file.endsWith("_test.ts"));
+  if (files.some(tool)) return [...catalog.images.keys()];
   return [...catalog.images.values()]
     .filter((image) => files.some((file) => file.startsWith(`images/${image.path}/`)))
     .map((image) => image.id);

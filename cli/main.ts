@@ -8,7 +8,7 @@ import { rollback } from "./commands/rollback.ts";
 import { scanPublished } from "./commands/scan.ts";
 import { endOfLife, list, summary } from "./commands/summary.ts";
 import { verify } from "./commands/verify.ts";
-import { brokenDefinitions, parseCatalog } from "./lib/catalog.ts";
+import { brokenDefinitions, jobs, parseCatalog } from "./lib/catalog.ts";
 import type { Context } from "./lib/context.ts";
 import { parseExceptions } from "./lib/findings.ts";
 
@@ -36,6 +36,7 @@ Options:
   --platform <os/arch>     build or verify only this platform, repeatable
   --out <folder>           output folder, default out
   --reason <text>          why this run was started, recorded in the provenance
+  --jobs                   plan: print one list per level with what a pipeline job needs
   --seals <json>           publish: output of build, refuses candidates changed since
   --force                  build: release even when nothing changed
   --dry-run                publish, rollback: change nothing
@@ -69,6 +70,7 @@ function parse() {
       platform: { type: "string", multiple: true, default: [] },
       out: { type: "string", default: "out" },
       reason: { type: "string", default: "manual" },
+      jobs: { type: "boolean", default: false },
       seals: { type: "string" },
       force: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
@@ -104,18 +106,20 @@ async function main(): Promise<number> {
       const { all, image, since, cve, vulnerable } = values;
       if (!all && !image.length && !since && !cve && !vulnerable) return usage();
       const registryNeeded = Boolean(cve || vulnerable);
-      console.log(JSON.stringify(await plan(context(registryNeeded), { all, images: image, since, cve, vulnerable })));
+      const current = context(registryNeeded);
+      const selected = await plan(current, { all, images: image, since, cve, vulnerable });
+      console.log(JSON.stringify(values.jobs ? jobs(current.catalog, selected) : selected.map(({ id }) => id)));
       return 0;
     }
     case "build": {
       const names = rest.length === 1 && rest[0].startsWith("[") ? (JSON.parse(rest[0]) as string[]) : rest;
       if (!names.length) return usage();
-      console.log(JSON.stringify(await build(context(), names, values.force)));
-      return 0;
+      const { seals, failed } = await build(context(), names, values.force);
+      console.log(JSON.stringify(seals));
+      return failed ? 1 : 0;
     }
     case "verify":
-      await verify(context());
-      return 0;
+      return (await verify(context())) ? 0 : 1;
     case "publish": {
       const trigger = {
         reason: values.reason,
@@ -123,8 +127,7 @@ async function main(): Promise<number> {
         source: process.env.SOURCE_URL ?? "local",
         builder: process.env.BUILDER_ID ?? "local",
       };
-      await publish(context(), trigger, values.seals ? JSON.parse(values.seals) : undefined);
-      return 0;
+      return (await publish(context(), trigger, values.seals ? JSON.parse(values.seals) : undefined)) ? 0 : 1;
     }
     case "summary": {
       const result = summary(context(false));

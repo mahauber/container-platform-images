@@ -1,0 +1,160 @@
+name: variant
+
+on:
+  workflow_call:
+    inputs:
+      id: { type: string, required: true }
+      builder: { type: string, required: true }
+      folder: { type: string, required: true }
+      artifact: { type: string, required: true }
+      parent-folder: { type: string, required: true }
+      parent-artifact: { type: string, required: true }
+      reason: { type: string, required: true }
+      force: { type: boolean, required: true }
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.ref || '' }}${{ inputs.id }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository }}
+  SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+  SOURCE_REVISION: ${{ github.sha }}
+  BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  SIGNER_IDENTITY: ^https://github\.com/${{ github.repository }}/\.github/workflows/variant\.yml@refs/heads/main$
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      seals: ${{ steps.build.outputs.seals }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun apko cosign crane syft
+      - if: inputs.builder == 'buildkit'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - if: inputs.builder == 'buildkit'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          name: image-blueprint
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - if: github.event_name == 'pull_request' && inputs.parent-artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ inputs.parent-artifact }}
+          path: out/${{ inputs.parent-folder }}
+      - id: build
+        env:
+          ID: ${{ inputs.id }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          seals="$(bun run cli/main.ts build "$ID" ${FORCE:+"$FORCE"})"
+          echo "seals=$seals" >>"$GITHUB_OUTPUT"
+      - if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ inputs.artifact }}
+          path: out/${{ inputs.folder }}
+          compression-level: 0
+          retention-days: 1
+
+  verify:
+    needs: build
+    if: needs.build.outputs.seals != '{}'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun cosign crane grype
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ inputs.artifact }}
+          path: out/${{ inputs.folder }}
+      - run: bun run cli/main.ts verify --platform "linux/${{ matrix.arch }}"
+      - if: "!cancelled()"
+        shell: bash
+        run: bun run cli/main.ts summary | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verdict-${{ matrix.arch }}-${{ inputs.artifact }}
+          path: |
+            out/${{ inputs.folder }}/verify-*.json
+            out/${{ inputs.folder }}/scan-*.json
+          retention-days: 14
+
+  publish:
+    needs: [build, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install_args: bun cosign crane
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verdict-amd64-${{ inputs.artifact }}
+          path: out/${{ inputs.folder }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verdict-arm64-${{ inputs.artifact }}
+          path: out/${{ inputs.folder }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ inputs.artifact }}
+          path: out/${{ inputs.folder }}
+      - env:
+          SEALS: ${{ needs.build.outputs.seals }}
+          REASON: ${{ inputs.reason }}
+        run: bun run cli/main.ts publish --seals "$SEALS" --reason "$REASON"
+      - if: "!cancelled()"
+        shell: bash
+        run: bun run cli/main.ts summary | tee -a "$GITHUB_STEP_SUMMARY"

@@ -10,13 +10,18 @@ import { type Build, load, save, seal, slug } from "../lib/state.ts";
 
 type Published = { digest: string; fingerprint?: string };
 
-export async function build(context: Context, names: string[], force: boolean): Promise<Record<string, string>> {
+export async function build(
+  context: Context,
+  names: string[],
+  force: boolean,
+): Promise<{ seals: Record<string, string>; failed: boolean }> {
   const ids = resolve(context.catalog, names);
   const selected = order(context.catalog).filter((image) => ids.includes(image.id));
   const seals: Record<string, string> = {};
-  rmSync(context.out, { recursive: true, force: true });
+  let failed = false;
   const buildOne = async (image: Image) => {
     const folder = folderOf(context, image);
+    rmSync(folder, { recursive: true, force: true });
     mkdirSync(folder, { recursive: true });
     const startedOn = new Date().toISOString();
     const result = await buildImage(context, image, folder, force).catch(
@@ -24,6 +29,7 @@ export async function build(context: Context, names: string[], force: boolean): 
     );
     const state = { image: image.id, tag: image.tag, status: "failed", ...result, startedOn } as Build;
     save(folder, "build", { ...state, finishedOn: new Date().toISOString() });
+    if (state.status === "failed" || state.status === "skipped") failed = true;
     if (state.status === "changed") seals[image.id] = seal(folder);
     say(`${image.id}: ${state.status}${state.detail ? `, ${state.detail}` : ""}`);
   };
@@ -34,7 +40,7 @@ export async function build(context: Context, names: string[], force: boolean): 
       rmSync(join(folder, "layout"), { recursive: true, force: true });
     }
   }
-  return seals;
+  return { seals, failed };
 }
 
 async function buildImage(context: Context, image: Image, folder: string, force: boolean): Promise<Partial<Build>> {

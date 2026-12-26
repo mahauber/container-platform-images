@@ -5,7 +5,7 @@ import { scanPublished } from "./scan.ts";
 
 export type Selection = { all: boolean; images: string[]; since?: string; cve?: string; vulnerable: boolean };
 
-export async function plan(context: Context, selection: Selection): Promise<string[]> {
+export async function plan(context: Context, selection: Selection): Promise<Image[]> {
   const { catalog } = context;
   const names = new Set(selection.images);
   if (selection.all) for (const name of catalog.images.keys()) names.add(name);
@@ -18,9 +18,7 @@ export async function plan(context: Context, selection: Selection): Promise<stri
       if (matches) names.add(image);
     }
   }
-  return withDescendants(catalog, [...names])
-    .filter((image) => !held(image))
-    .map((image) => image.id);
+  return withDescendants(catalog, [...names]).filter((image) => !held(image));
 }
 
 function held(image: Image): boolean {

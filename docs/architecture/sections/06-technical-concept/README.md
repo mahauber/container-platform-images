@@ -4,6 +4,11 @@
 
 ![Pipeline mit getrennten Rechten](../../diagrams/pipeline.drawio.png)
 
+Jede Variante durchläuft ihre eigene Kette aus `build`, `verify` und `publish`. Alle Varianten einer Ebene laufen
+parallel, Parents vor ihren Kindern. Die Dauer hängt damit vor allem von der Tiefe des Katalogs und dem langsamsten Image
+ab, nicht von der Anzahl. Scheitert eine Variante, erscheinen die übrigen trotzdem; ihre Kinder bauen dann auf dem zuletzt
+veröffentlichten Stand. Hat sich nichts geändert, entfallen Prüfung und Veröffentlichung.
+
 `publish` erhält den Kandidaten von `build` und von `verify` nur das Urteil. Ein manipulierter Scanner könnte also einen
 Fund verschweigen, aber kein Image verändern: Ein Siegel über Build-Daten und Stücklisten wandert als Ausgabe des
 Build-Jobs an `publish`, das jede Abweichung ablehnt. Anlass für diese Trennung ist der Angriff auf den Scanner Trivy im

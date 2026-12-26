@@ -5,6 +5,7 @@ import {
   brokenDefinitions,
   changedEntries,
   changedImages,
+  jobs,
   levels,
   order,
   parseCatalog,
@@ -94,6 +95,28 @@ describe("selection", () => {
     expect(changedImages(catalog, ["images/java/alpine/Dockerfile"])).toHaveLength(4);
     expect(changedImages(catalog, ["docs/x.md"])).toEqual([]);
     expect(changedImages(catalog, ["cli/main.ts"])).toHaveLength(catalog.images.size);
+  });
+
+  test("ignores tests of the tool", () => {
+    expect(changedImages(catalog, ["cli/lib/catalog_test.ts"])).toEqual([]);
+  });
+
+  test("groups jobs by level and names the parent only when it is part of the run", () => {
+    const [first, second, third, ...rest] = jobs(catalog, withDescendants(catalog, ["debian-slim"]));
+    expect(first.map(({ id }) => id)).toEqual(["debian-slim:trixie"]);
+    expect(second).toHaveLength(3);
+    expect(third).toEqual([
+      {
+        id: "azure-cli:2",
+        builder: "buildkit",
+        folder: "azure-cli/2",
+        artifact: "azure-cli-2",
+        parentFolder: "python/3.14-debian",
+        parentArtifact: "python-3.14-debian",
+      },
+    ]);
+    expect(rest).toEqual([]);
+    expect(jobs(catalog, withDescendants(catalog, ["azure-cli"]))[0][0].parentArtifact).toBe("");
   });
 
   test("finds changed catalogue entries", () => {

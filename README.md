@@ -30,7 +30,8 @@ the tests pass:
 
 ## How a release happens
 
-1. `plan` selects the variants and everything that builds on them.
+1. `plan` selects the variants and everything that builds on them. Every variant then runs as a job chain of its own, all
+   variants of a level in parallel, parents before children.
 2. `build` creates candidates and SBOMs. A candidate with the same packages, definition and parent as the published image
    is dropped.
 3. `verify` tests and scans on each architecture. A new finding at or above the configured severity blocks when a fix
@@ -59,7 +60,7 @@ cannot be fixed yet are listed in the issue "Open image findings"; accept one wi
 ```sh
 cosign verify ghcr.io/mahauber/container-platform-images/python:3.14 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/mahauber/container-platform-images/.github/workflows/images.yml@refs/heads/main
+  --certificate-identity https://github.com/mahauber/container-platform-images/.github/workflows/variant.yml@refs/heads/main
 ```
 
 ## Development

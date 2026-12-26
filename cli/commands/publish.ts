@@ -8,7 +8,8 @@ import { nextTag, provenance, type Trigger } from "../lib/release.ts";
 import { must } from "../lib/run.ts";
 import { type Build, load, type Publish, save, seal, slug, type Verify } from "../lib/state.ts";
 
-export async function publish(context: Context, trigger: Trigger, seals?: Record<string, string>): Promise<void> {
+export async function publish(context: Context, trigger: Trigger, seals?: Record<string, string>): Promise<boolean> {
+  let complete = true;
   for (const image of order(context.catalog)) {
     const folder = folderOf(context, image);
     const build = load<Build>(folder, "build");
@@ -17,8 +18,10 @@ export async function publish(context: Context, trigger: Trigger, seals?: Record
       (error: Error): Omit<Publish, "image"> => ({ status: "failed", detail: error.message }),
     );
     save(folder, "publish", { image: image.id, ...result });
+    complete &&= result.status === "released";
     say([`${image.id}: ${result.status}`, result.tag, result.detail].filter(Boolean).join(", "));
   }
+  return complete;
 }
 
 async function release(

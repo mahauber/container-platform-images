@@ -16,7 +16,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: images-main
+  group: release-${{ inputs.variant }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
     env:
       IMAGE_REGISTRY: ghcr.io/${{ github.repository }}
       SIGNER_ISSUER: https://token.actions.githubusercontent.com
-      SIGNER_IDENTITY: ^https://github\.com/${{ github.repository }}/\.github/workflows/images\.yml@refs/heads/main$
+      SIGNER_IDENTITY: ^https://github\.com/${{ github.repository }}/\.github/workflows/variant\.yml@refs/heads/main$
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

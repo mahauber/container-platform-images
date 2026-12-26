@@ -5,6 +5,9 @@
   are the local checks.
 - Provider-specific logic stays in the workflow files. The CLI in `cli/` must run unchanged on GitLab and Azure DevOps.
 
+- The pipeline runs one job chain per variant and one matrix per level. A fourth level of parents needs another
+  `level` job in `.github/workflows/images.yml`; the plan job fails until it exists.
+
 ## Traps
 
 - Grype finds nothing in the SBOM apko writes, because it does not recognise the distribution in it, and reports

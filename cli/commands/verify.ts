@@ -10,24 +10,28 @@ import { inBatches, must, run } from "../lib/run.ts";
 import { type Build, load, save, slug, type Verify } from "../lib/state.ts";
 import { grype, publishedFindings } from "./scan.ts";
 
-export async function verify(context: Context): Promise<void> {
-  await inBatches(context.catalog.images.values(), (image) => verifyImage(context, image));
+export async function verify(context: Context): Promise<boolean> {
+  const results = await inBatches(context.catalog.images.values(), (image) => verifyImage(context, image));
+  return results.every(Boolean);
 }
 
-async function verifyImage(context: Context, image: Image): Promise<void> {
+async function verifyImage(context: Context, image: Image): Promise<boolean> {
   const folder = folderOf(context, image);
   const build = load<Build>(folder, "build");
-  if (build?.status !== "changed" || !build.platforms) return;
+  if (build?.status !== "changed" || !build.platforms) return true;
+  let verified = true;
   for (const [platform, digest] of Object.entries(build.platforms)) {
     if (!context.catalog.platforms.includes(platform)) continue;
     const verdict = await verifyPlatform(context, image, folder, platform, digest);
     save(folder, `verify-${slug(platform)}`, verdict);
     const { passed, errors, gate } = verdict;
+    verified &&= passed;
     say(`${image.id} ${platform}: ${passed ? "verified" : "rejected"}, ${gate.blocking.length} blocking findings`);
     for (const error of errors) say(`  ${error}`);
     for (const { cve, package: name, version, fix } of gate.blocking)
       say(`  ${cve} ${name} ${version}, fixed in ${fix}`);
   }
+  return verified;
 }
 
 async function verifyPlatform(
