@@ -8,7 +8,15 @@
 - The pipeline runs one job chain per variant and one matrix per level. A fourth level of parents needs another
   `level` job in `.github/workflows/images.yml`; the plan job fails until it exists.
 
+## Sources
+
+- New content needs a pin in the repository: digest, lockfile hash or `ADD --checksum`. Do not loosen `cli/lib/sources.ts`
+  to get a build through; extend `sources` in `catalog.yaml` and say why.
+- Take a new signing key from two independent places and compare them before it goes into `images/*/keys`.
+
 ## Traps
+
+- `kyverno apply` runs share a local Sigstore cache. In parallel they fail and report a valid signature as missing.
 
 - Grype finds nothing in the SBOM apko writes, because it does not recognise the distribution in it, and reports
   success. Syft creates every SBOM, and a scan without a distribution counts as failed.

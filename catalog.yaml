@@ -6,6 +6,14 @@ platforms:
 # Lowest severity that triggers a rebuild and blocks a release when a fix exists
 severity: high
 
+# Where images and packages may come from; check rejects everything else
+sources:
+  registries:
+    - docker.io/library
+    - mcr.microsoft.com/dotnet
+  packages:
+    - https://dl-cdn.alpinelinux.org/alpine/
+
 # Every variant is a release unit of its own: <image>:<variant>, plus <variant>-<yyyymmdd>.<n>.
 # Keys can stand on the image as default for all variants or on the variant; tests are added up.
 #   builder   apko (apko.yaml) or buildkit (Dockerfile)
@@ -104,7 +112,6 @@ images:
         path: node/dev
         parent: node:24
         eol: "2028-04-30"
-        args: { NPM: "12.2.3" }
         user: "0"
         tests:
           - [sh, -c, "npm --version && cc --version"]

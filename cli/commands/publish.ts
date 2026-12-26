@@ -6,6 +6,7 @@ import { normalise, platformDigests, readJson } from "../lib/layout.ts";
 import { attest, PROVENANCE, SBOM, SCAN, sign, tags, verifySignature } from "../lib/registry.ts";
 import { nextTag, provenance, type Trigger } from "../lib/release.ts";
 import { must } from "../lib/run.ts";
+import { upstreams } from "../lib/sources.ts";
 import { type Build, load, type Publish, save, seal, slug, type Verify } from "../lib/state.ts";
 
 export async function publish(context: Context, trigger: Trigger, seals?: Record<string, string>): Promise<boolean> {
@@ -64,7 +65,18 @@ async function release(
   const { name, tag } = image;
   writeFileSync(
     predicate,
-    JSON.stringify(provenance({ image: name, tag, fingerprint, parent: build.parent, trigger, startedOn, finishedOn })),
+    JSON.stringify(
+      provenance({
+        image: name,
+        tag,
+        fingerprint,
+        parent: build.parent,
+        upstreams: upstreams(image),
+        trigger,
+        startedOn,
+        finishedOn,
+      }),
+    ),
   );
   await attest(ref, PROVENANCE, predicate);
   for (const [platform, manifest] of Object.entries(digests)) {

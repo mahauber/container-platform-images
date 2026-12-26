@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import type { Upstream } from "./sources.ts";
 
 export type Trigger = { reason: string; revision: string; source: string; builder: string };
 
@@ -28,6 +29,7 @@ export function provenance(input: {
   tag: string;
   fingerprint: string;
   parent?: { name: string; digest: string };
+  upstreams: Upstream[];
   trigger: Trigger;
   startedOn: string;
   finishedOn: string;
@@ -40,6 +42,7 @@ export function provenance(input: {
       internalParameters: { fingerprint: input.fingerprint },
       resolvedDependencies: [
         { uri: `git+${trigger.source}`, digest: { gitCommit: trigger.revision } },
+        ...input.upstreams.map(({ uri, digest }) => ({ uri, digest: { sha256: digest.replace("sha256:", "") } })),
         ...(parent ? [{ uri: `oci:${parent.name}`, digest: { sha256: parent.digest.replace("sha256:", "") } }] : []),
       ],
     },

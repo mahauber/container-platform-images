@@ -58,6 +58,17 @@ gh workflow run rollback.yml -f variant=python:3.14 -f target=3.14-20261226.1
 A rollback lasts until the next run. Set `hold: <reason>` on the variant in `catalog.yaml` to keep it. Findings that
 cannot be fixed yet are listed in the issue "Open image findings"; accept one with an expiry date in `exceptions.yaml`.
 
+## Where the content comes from
+
+`mise run images check` enforces these rules, in CI on every change:
+
+- Upstream images come from the registries in `catalog.yaml` and are pinned by digest.
+- Alpine packages are verified with the keys in `images/alpine/keys`, Debian packages with the keyring of the pinned image.
+- Python and npm packages are pinned by hash in a lockfile.
+- Any other download uses the vendor's signature, or `ADD --checksum=sha256:…`. `curl` and `wget` in a `RUN` are rejected.
+
+A child is only built on a parent whose signature is valid. The provenance names commit, parent and upstream image.
+
 ## Verify an image
 
 ```sh
@@ -65,6 +76,11 @@ cosign verify ghcr.io/mahauber/container-platform-images/python:3.14 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/mahauber/container-platform-images/.github/workflows/variant.yml@refs/heads/main
 ```
+
+`examples/kyverno/verify-images.yaml` lets a cluster do the same check on every pod.
+
+Signatures are keyless: GitHub's identity token replaces a key, and the workflow name becomes part of the public Rekor
+log. Set `COSIGN_KEY` and `COSIGN_PUBLIC_KEY` to a file or a KMS URI to sign with a key of your own and without the log.
 
 ## Development
 

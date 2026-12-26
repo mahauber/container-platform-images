@@ -12,11 +12,12 @@ import { verify } from "./commands/verify.ts";
 import { brokenDefinitions, jobs, parseCatalog } from "./lib/catalog.ts";
 import type { Context } from "./lib/context.ts";
 import { parseExceptions } from "./lib/findings.ts";
+import { sourceErrors } from "./lib/sources.ts";
 
 const HELP = `Usage: mise run images <command> [options]
 
 Commands:
-  check                    validate catalog.yaml and exceptions.yaml
+  check                    validate the catalogue, the exceptions and where sources come from
   plan <selection>         print the images to build, children included, as a JSON list
   build <image...|json>    build candidates into the output folder and print their seals as JSON
   verify                   test and scan the candidates
@@ -102,6 +103,8 @@ async function main(): Promise<number> {
     case "check": {
       const broken = brokenDefinitions(context(false).catalog, root);
       if (broken.length) throw new Error(broken.join("\n"));
+      const errors = sourceErrors(context(false).catalog, root);
+      if (errors.length) throw new Error(errors.join("\n"));
       return 0;
     }
     case "plan": {

@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "timezone": "Europe/Berlin",
   "minimumReleaseAge": "3 days",
-  "enabledManagers": ["custom.regex", "github-actions", "mise", "pip-compile"],
+  "enabledManagers": ["custom.regex", "github-actions", "mise", "npm", "pip-compile"],
   "customManagers": [
     {
       "customType": "regex",
@@ -11,14 +11,6 @@
       "managerFilePatterns": ["/^catalog\\.yaml$/"],
       "matchStrings": ["UPSTREAM: (?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "npm in the -dev images",
-      "managerFilePatterns": ["/^catalog\\.yaml$/"],
-      "matchStrings": ["NPM: \"(?<currentValue>[0-9.]+)\""],
-      "depNameTemplate": "npm",
-      "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",

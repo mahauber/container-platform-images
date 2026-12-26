@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { type Image, levels, lineage, order, resolve } from "../lib/catalog.ts";
 import { type Context, folderOf, say } from "../lib/context.ts";
 import { normalise, platformDigests, readJson } from "../lib/layout.ts";
-import { attestation, PROVENANCE, publishedDigest } from "../lib/registry.ts";
+import { attestation, PROVENANCE, publishedDigest, verifySignature } from "../lib/registry.ts";
 import { fingerprint, hashFolders } from "../lib/release.ts";
 import { inBatches, must } from "../lib/run.ts";
 import { type Build, load, save, seal, slug } from "../lib/state.ts";
@@ -57,6 +57,7 @@ async function buildImage(context: Context, image: Image, folder: string, force:
     const local = parentBuild?.status === "changed" && parentBuild.digest;
     const digest = local || (await publishedDigest(`${registry}/${parent.name}:${parent.tag}`));
     if (!digest) throw new Error(`parent ${parent.id} is neither published nor part of this run`);
+    if (!local) await verifySignature(`${registry}/${parent.name}@${digest}`);
     const source = local
       ? `oci-layout://${join(folderOf(context, parent), "layout")}@${digest}`
       : `docker-image://${registry}/${parent.name}@${digest}`;

@@ -16,6 +16,7 @@ const platform = process.arch === "arm64" ? "linux/arm64" : "linux/amd64";
 const branch = ["alpine:3.24", "network-toolbox:stable", "nginx:1.30"];
 const catalog = `platforms: [${platform}]
 severity: high
+sources: { registries: [], packages: ["https://dl-cdn.alpinelinux.org/alpine/"] }
 images:
   static: { builder: apko, variants: { stable: {} } }
   alpine: { builder: apko, path: alpine/3.24, variants: { "3.24": {} } }
@@ -111,6 +112,16 @@ describe("pipeline", () => {
     const result = await tryCli("rollback", "static:stable", "unsigned");
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("no signatures found");
+  });
+});
+
+describe("inputs", () => {
+  test("a child refuses a parent that is not signed", async () => {
+    const parent = `${registry}/alpine:3.24`;
+    await ok("crane", "mutate", "--platform", platform, parent, "--label", "changed=yes", "--tag", parent);
+    const result = await tryCli("build", "nginx:1.30", "--platform", platform);
+    expect(result.code).toBe(1);
+    expect(state("nginx:1.30").detail).toContain("no signatures found");
   });
 });
 

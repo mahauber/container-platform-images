@@ -41,6 +41,32 @@ Auf GitHub signiert die Pipeline ohne Schlüssel über ihre OIDC-Identität. Auf
 öffentlichen Sigstore-Dienst nicht zur Verfügung, dort liegt der Schlüssel in einem Key Vault. Der Tag wird erst gesetzt,
 wenn die Signatur geprüft ist.
 
+## Vertrauen in fremde Quellen
+
+Eine Signatur auf dem fertigen Image sagt nichts über das, was hineinging. Jede Quelle wird deshalb vor der Verwendung
+geprüft, und der dafür nötige Anker liegt im Repository.
+
+| Quelle | Prüfung | Anker |
+|---|---|---|
+| Alpine-Pakete | Signatur des Paketindex | Schlüssel im Repository |
+| Debian-Pakete | Signatur der Paketliste | Schlüsselbund im festgeschriebenen Image |
+| Upstream-Images | Digest, erlaubte Registry | Katalog |
+| Python- und npm-Pakete | Prüfsumme je Paket | Lockfile |
+| Sonstige Downloads, etwa ZIP-Archive | Signatur des Herstellers, sonst SHA-256 | Dockerfile |
+| Eigene Parents | Signatur unserer Pipeline | Identität des Workflows |
+
+Liegt der Alpine-Schlüssel nicht im Repository, bezieht apko ihn bei jedem Build von der Alpine-Website. Im Versuch brach
+der Build mit einem ausgetauschten Schlüssel ab. Eine automatische Prüfung lehnt Quellen ohne Anker ab, bevor gebaut wird.
+
+Drei Grenzen bleiben. Für die geprüften offiziellen Docker-Images von Debian, Python, Node und Temurin war keine Signatur
+auffindbar; ihr Digest schützt vor einem späteren Austausch, nicht vor einem manipulierten Original. Microsoft signiert
+seine Images, die Prüfung erfordert mit notation ein weiteres Werkzeug und ist nicht umgesetzt. Alpine signiert seinen
+Index noch mit SHA-1. Gegen manipulierte Veröffentlichungen hilft Abstand, weshalb neue Upstream-Versionen drei Tage
+warten.
+
+Wirksam wird die eigene Signatur erst, wenn jemand sie prüft. Eine Kyverno-Regel für den Cluster liegt als Beispiel bei.
+Sie ließ das signierte Image zu und lehnte ein unsigniertes sowie eines mit fremder Workflow-Identität ab.
+
 ## Härtung
 
 Laufzeit-Images enthalten keine Compiler und starten als Benutzer 65532. Die Tests laufen ohne Netz, ohne Capabilities

@@ -18,7 +18,8 @@ export type Image = {
   tests: string[][];
 };
 
-export type Catalog = { platforms: string[]; severity: Severity; images: Map<string, Image> };
+export type Sources = { registries: string[]; packages: string[] };
+export type Catalog = { platforms: string[]; severity: Severity; sources: Sources; images: Map<string, Image> };
 
 export const SEVERITIES: Severity[] = ["low", "medium", "high", "critical"];
 const KEYS = ["builder", "path", "parent", "args", "eol", "hold", "user", "tests"];
@@ -32,6 +33,8 @@ export function parseCatalog(text: string): Catalog {
   if (!platforms.length) errors.push("platforms: at least one platform is required");
   if (!SEVERITIES.includes(severity)) errors.push(`severity: must be one of ${SEVERITIES.join(", ")}`);
 
+  const { registries = [], packages = [] } = (raw.sources ?? {}) as Partial<Sources>;
+  const sources = { registries, packages };
   const images = new Map<string, Image>();
   type Entry = Record<string, unknown>;
   for (const [name, { variants, ...defaults }] of Object.entries((raw.images ?? {}) as Record<string, Entry>)) {
@@ -70,13 +73,13 @@ export function parseCatalog(text: string): Catalog {
   }
   if (!errors.length) {
     try {
-      order({ platforms, severity, images });
+      order({ platforms, severity, sources, images });
     } catch (error) {
       errors.push((error as Error).message);
     }
   }
   if (errors.length) throw new Error(`catalog.yaml is invalid:\n- ${errors.join("\n- ")}`);
-  return { platforms, severity, images };
+  return { platforms, severity, sources, images };
 }
 
 export function order(catalog: Catalog): Image[] {
