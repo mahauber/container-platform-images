@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type Severity = "low" | "medium" | "high" | "critical";
@@ -146,8 +146,16 @@ export function pastEol(catalog: Catalog, today: string, days = 0): Image[] {
   return [...catalog.images.values()].filter((image) => image.eol !== undefined && image.eol <= limit);
 }
 
-export function missingFiles(catalog: Catalog, root: string): string[] {
-  return [...catalog.images.values()]
-    .map((image) => join("images", image.path, FILES[image.builder]))
-    .filter((file) => !existsSync(join(root, file)));
+export function brokenDefinitions(catalog: Catalog, root: string): string[] {
+  const files = new Set([...catalog.images.values()].map(({ path, builder }) => join("images", path, FILES[builder])));
+  return [...files].flatMap((file) => {
+    if (!existsSync(join(root, file))) return [`${file}: missing`];
+    if (!file.endsWith(FILES.apko)) return [];
+    try {
+      const { include } = Bun.YAML.parse(readFileSync(join(root, file), "utf8")) as { include?: string };
+      return include && !existsSync(join(root, include)) ? [`${file}: include ${include} is missing`] : [];
+    } catch (error) {
+      return [`${file}: ${(error as Error).message}`];
+    }
+  });
 }

@@ -9,8 +9,7 @@ contents:
 
 accounts:
   groups:
-    - groupname:
-    - nonroot
+    - groupname: nonroot
       gid: 65532
   users:
     - username: nonroot

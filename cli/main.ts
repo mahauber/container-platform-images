@@ -8,7 +8,7 @@ import { rollback } from "./commands/rollback.ts";
 import { scanPublished } from "./commands/scan.ts";
 import { endOfLife, list, summary } from "./commands/summary.ts";
 import { verify } from "./commands/verify.ts";
-import { missingFiles, parseCatalog } from "./lib/catalog.ts";
+import { brokenDefinitions, parseCatalog } from "./lib/catalog.ts";
 import type { Context } from "./lib/context.ts";
 import { parseExceptions } from "./lib/findings.ts";
 
@@ -96,8 +96,8 @@ function context(registryNeeded = true): Context {
 async function main(): Promise<number> {
   switch (command) {
     case "check": {
-      const missing = missingFiles(context(false).catalog, root);
-      if (missing.length) throw new Error(`missing definitions: ${missing.join(", ")}`);
+      const broken = brokenDefinitions(context(false).catalog, root);
+      if (broken.length) throw new Error(broken.join("\n"));
       return 0;
     }
     case "plan": {

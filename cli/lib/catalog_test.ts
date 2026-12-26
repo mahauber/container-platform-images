@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  brokenDefinitions,
   changedEntries,
   changedImages,
   levels,
-  missingFiles,
   order,
   parseCatalog,
   pastEol,
@@ -19,8 +19,8 @@ const ids = (images: { id: string }[]) => images.map((image) => image.id).sort()
 const minimal = (images: string) => `platforms: [linux/amd64]\nseverity: high\nimages:\n${images}`;
 
 describe("catalogue of this repository", () => {
-  test("has a definition for every image", () => {
-    expect(missingFiles(catalog, root)).toEqual([]);
+  test("has a readable definition for every image", () => {
+    expect(brokenDefinitions(catalog, root)).toEqual([]);
   });
 
   test("a change to debian-slim reaches grandchildren and nothing on Alpine", () => {
