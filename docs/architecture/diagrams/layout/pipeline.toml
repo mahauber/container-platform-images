@@ -1,0 +1,25 @@
+[nodes]
+"sources" = { x = 420, y = 20, label_pos = "right" }
+"cveData" = { x = 660, y = 20, label_pos = "right" }
+"blueprint" = { x = 40, y = 140, w = 1020, h = 440 }
+"blueprint.repo" = { x = 90, y = 260 }
+"blueprint.planJob" = { x = 250, y = 260 }
+"blueprint.buildJob" = { x = 420, y = 260 }
+"blueprint.verifyJob" = { x = 660, y = 260 }
+"blueprint.publishJob" = { x = 930, y = 260 }
+"blueprint.reportJob" = { x = 930, y = 440 }
+"registry" = { x = 1220, y = 260, label_width = 170, label_pos = "right" }
+"signing" = { x = 1220, y = 100, label_pos = "right" }
+
+[edges]
+"blueprint.repo -> blueprint.planJob" = { exit = "right", entry = "left", label = "" }
+"blueprint.planJob -> blueprint.buildJob" = { exit = "right", entry = "left", label = "" }
+"blueprint.buildJob -> blueprint.verifyJob" = { exit = "right", entry = "left" }
+"blueprint.verifyJob -> blueprint.publishJob" = { exit = "right", entry = "left" }
+"sources -> blueprint.buildJob" = { exit = "bottom", entry = "top", label_at = -0.6 }
+"cveData -> blueprint.verifyJob" = { exit = "bottom", entry = "top", label_at = -0.6 }
+"blueprint.buildJob -> blueprint.publishJob" = { exit = ["top", 0.8], entry = ["top", 0.3], waypoints = [[458, 215], [944, 215]], label_at = 0.4 }
+"blueprint.publishJob -> registry" = { exit = "right", entry = "left", label_at = 0.45 }
+"blueprint.publishJob -> signing" = { exit = ["top", 0.75], entry = "left", waypoints = [[966, 124]], label_at = 0.6 }
+"registry -> blueprint.reportJob" = { exit = ["bottom", 0.35], entry = "right", waypoints = [[1237, 464]], label_at = 0.4, accept = ["flow"] }
+"registry -> blueprint.planJob" = { exit = ["bottom", 0.7], entry = "top", waypoints = [[1254, 555], [350, 555], [350, 215], [274, 215]], label_at = -0.1, accept = ["flow", "bends"] }

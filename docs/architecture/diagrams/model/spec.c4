@@ -1,0 +1,94 @@
+specification {
+  element actor {
+    style {
+      shape person
+      color amber
+    }
+  }
+  element system
+  element external {
+    notation 'External system'
+    style {
+      color gray
+    }
+  }
+  element container
+  element webapp {
+    notation 'Web application'
+    style {
+      shape browser
+    }
+  }
+  element mobileapp {
+    notation 'Mobile app'
+    style {
+      shape mobile
+    }
+  }
+  element component
+  element database {
+    style {
+      shape cylinder
+    }
+  }
+  element queue {
+    style {
+      shape queue
+    }
+  }
+  element storage {
+    style {
+      shape storage
+    }
+  }
+
+  relationship async {
+    notation 'Asynchronous'
+    line dotted
+  }
+
+  deploymentNode environment
+  deploymentNode zone
+  deploymentNode node
+
+  deploymentNode area {
+    notation 'Invisible frame that groups loose elements'
+    style {
+      border none
+      opacity 0%
+    }
+  }
+  deploymentNode site {
+    notation 'On-premises site or branch'
+    style {
+      color gray
+      icon ./icons/fluent/building.svg
+    }
+  }
+  deploymentNode cluster {
+    notation 'Kubernetes cluster (k3s, kubeadm, EKS, GKE, …)'
+    style {
+      color indigo
+      opacity 10%
+      border solid
+      icon tech:kubernetes
+    }
+  }
+  deploymentNode namespace {
+    notation 'Kubernetes namespace'
+    style {
+      color indigo
+      opacity 15%
+      border dashed
+      icon tech:kubernetes
+    }
+  }
+
+  tag planned {
+    color green
+  }
+  tag deprecated {
+    color muted
+  }
+  tag external
+}

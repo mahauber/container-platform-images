@@ -1,0 +1,125 @@
+model {
+  platformTeam = actor 'Plattform-Team' 'Pflegt Katalog und Ausnahmen, greift im Notfall ein' {
+    icon ./icons/fluent/users.svg
+  }
+  productTeam = actor 'Produkt-Teams' 'Bauen Anwendungen auf den Images' {
+    icon ./icons/fluent/laptop.svg
+  }
+
+  sources = external 'Paketquellen' 'Alpine, Debian, offizielle Laufzeit-Images' {
+    icon tech:debian
+  }
+  cveData = external 'CVE-Datenbank' 'Alpine, Debian, NVD, GitHub Advisories' {
+    technology 'Grype DB'
+    icon ./icons/fluent/shield.svg
+  }
+  signing = external 'Signaturdienst' {
+    technology 'Sigstore oder KMS'
+    icon tech:sigstore-icon
+  }
+
+  blueprint = system 'Image-Blueprint' 'Baut, prüft und veröffentlicht alle Images' {
+    icon tech:docker-icon
+    repo = container 'Git-Repository' {
+      technology 'Katalog, Definitionen'
+      icon tech:git-icon
+    }
+    planJob = container 'plan' {
+      technology 'Auswahl und Kinder'
+      icon ./icons/k8s/job.svg
+    }
+    buildJob = container 'build' {
+      technology 'apko, BuildKit, Syft'
+      icon ./icons/k8s/job.svg
+    }
+    verifyJob = container 'verify' {
+      technology 'Smoke-Test, Grype'
+      icon ./icons/k8s/job.svg
+    }
+    publishJob = container 'publish' {
+      technology 'crane, cosign'
+      icon ./icons/k8s/job.svg
+    }
+    reportJob = container 'report' {
+      technology 'Issue mit offenen Funden'
+      icon ./icons/k8s/job.svg
+    }
+  }
+
+  registry = external 'OCI-Registry' 'Images samt SBOM, Scan, Provenance und Signatur' {
+    icon tech:docker-icon
+  }
+  consumers = external 'Abnehmer-Repos' 'Anwendungen, eigene Images, GitOps' {
+    technology 'Renovate'
+    icon tech:git-icon
+  }
+
+  platformTeam -> blueprint 'pflegt, startet Notfall-Lauf'
+  sources -> blueprint 'Pakete und Laufzeiten'
+  cveData -> blueprint 'neue CVEs'
+  blueprint -> registry 'veröffentlicht signiert'
+  blueprint -> signing 'signiert mit'
+  registry -> consumers 'neuer Digest'
+  productTeam -> consumers 'entwickelt'
+
+  blueprint.repo -> blueprint.planJob 'Katalog'
+  blueprint.planJob -> blueprint.buildJob 'Varianten'
+  sources -> blueprint.buildJob 'Pakete'
+  blueprint.buildJob -> blueprint.verifyJob 'Kandidat, SBOM'
+  blueprint.buildJob -> blueprint.publishJob 'Kandidat, Siegel'
+  cveData -> blueprint.verifyJob 'CVEs'
+  blueprint.verifyJob -> blueprint.publishJob 'nur Urteil'
+  blueprint.publishJob -> registry 'Digest, dann Tag'
+  blueprint.publishJob -> signing 'signiert'
+  registry -> blueprint.planJob 'SBOMs'
+  registry -> blueprint.reportJob 'SBOMs'
+
+  images = system 'Katalog' {
+    alpine = component 'alpine:3.24' {
+      technology 'apko'
+    }
+    debian = component 'debian-slim:trixie' {
+      technology 'BuildKit'
+    }
+    python = component 'python:3.14, 3.13, -dev' {
+      technology 'apko, BuildKit'
+    }
+    node = component 'node:24, 26, -dev' {
+      technology 'apko, BuildKit'
+    }
+    java = component 'java:25, 21, -dev' {
+      technology 'BuildKit'
+    }
+    dotnet = component 'dotnet:10.0, 11.0, -dev' {
+      technology 'apko, BuildKit'
+    }
+    nginx = component 'nginx:1.30' {
+      technology 'BuildKit'
+    }
+    toolbox = component 'network-toolbox' {
+      technology 'apko'
+    }
+    pythonDebian = component 'python:3.14-debian' {
+      technology 'BuildKit'
+    }
+    nodeDebian = component 'node:26-debian' {
+      technology 'BuildKit'
+    }
+    javaDebian = component 'java:25-debian' {
+      technology 'BuildKit'
+    }
+    azureCli = component 'azure-cli:2' {
+      technology 'BuildKit'
+    }
+  }
+  images.alpine -> images.python
+  images.alpine -> images.node
+  images.alpine -> images.java
+  images.alpine -> images.dotnet
+  images.alpine -> images.nginx
+  images.alpine -> images.toolbox
+  images.debian -> images.pythonDebian
+  images.debian -> images.nodeDebian
+  images.debian -> images.javaDebian
+  images.pythonDebian -> images.azureCli
+}

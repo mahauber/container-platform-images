@@ -1,0 +1,26 @@
+[nodes]
+"images" = { x = 0, y = 0, w = 1000, h = 860 }
+"images.alpine" = { x = 40, y = 265 }
+"images.python" = { x = 380, y = 50, w = 200 }
+"images.node" = { x = 380, y = 136, w = 200 }
+"images.java" = { x = 380, y = 222, w = 200 }
+"images.dotnet" = { x = 380, y = 308, w = 200 }
+"images.nginx" = { x = 380, y = 394, w = 200 }
+"images.toolbox" = { x = 380, y = 480, w = 200 }
+"images.debian" = { x = 40, y = 672 }
+"images.pythonDebian" = { x = 380, y = 586, w = 200 }
+"images.nodeDebian" = { x = 380, y = 672, w = 200 }
+"images.javaDebian" = { x = 380, y = 758, w = 200 }
+"images.azureCli" = { x = 760, y = 586, w = 200 }
+
+[edges]
+"images.alpine -> images.python" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 85]] }
+"images.alpine -> images.node" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 171]] }
+"images.alpine -> images.java" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 257]] }
+"images.alpine -> images.dotnet" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 343]] }
+"images.alpine -> images.nginx" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 429]] }
+"images.alpine -> images.toolbox" = { exit = "right", entry = "left", waypoints = [[290, 300], [290, 515]] }
+"images.debian -> images.pythonDebian" = { exit = "right", entry = "left", waypoints = [[290, 707], [290, 621]] }
+"images.debian -> images.nodeDebian" = { exit = "right", entry = "left" }
+"images.debian -> images.javaDebian" = { exit = "right", entry = "left", waypoints = [[290, 707], [290, 793]] }
+"images.pythonDebian -> images.azureCli" = { exit = "right", entry = "left" }

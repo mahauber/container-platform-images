@@ -1,0 +1,22 @@
+[settings]
+lockfile = true
+
+[tools]
+bun = "1.5.0"
+node = "26.15.1"
+"npm:likec4" = "1.62.0"
+
+[tools."github:jgraph/drawio-desktop"]
+version = "33.0.9"
+
+[tools."github:jgraph/drawio-desktop".platforms]
+macos-arm64 = { asset_pattern = "draw.io-arm64-*.zip" }
+macos-x64 = { asset_pattern = "draw.io-x64-*.zip" }
+linux-x64 = { asset_pattern = "drawio-x86_64-*.AppImage", rename_exe = "drawio" }
+linux-arm64 = { asset_pattern = "drawio-arm64-*.AppImage", rename_exe = "drawio" }
+windows-x64 = { asset_pattern = "draw.io-*-windows.zip" }
+
+[tasks.c4]
+description = "Open the LikeC4 web view of a model: mise run c4 [architecture]"
+usage = 'arg "[folder]" default="architecture"'
+run = "likec4 start {{arg(name='folder')}}/diagrams/model"

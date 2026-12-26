@@ -1,0 +1,39 @@
+views {
+  view context {
+    title 'Systemkontext'
+    include platformTeam, productTeam, sources, cveData, blueprint, registry, signing, consumers
+  }
+
+  view pipeline {
+    title 'Pipeline mit getrennten Rechten'
+    include blueprint, blueprint.*, sources, cveData, registry, signing
+  }
+
+  view cascade {
+    title 'Kaskade im Katalog'
+    include images, images.*
+  }
+
+  dynamic view cveFlow {
+    title 'Neue CVE mit verfügbarem Fix'
+    variant sequence
+    cveData -> blueprint.planJob 'alle 6 Stunden: neue Einträge'
+    registry -> blueprint.planJob 'gespeicherte SBOMs'
+    blueprint.planJob -> blueprint.buildJob 'betroffene Varianten und Kinder'
+    sources -> blueprint.buildJob 'korrigierte Pakete'
+    blueprint.buildJob -> blueprint.verifyJob 'Kandidat und SBOM'
+    blueprint.verifyJob -> blueprint.publishJob 'Tests grün, Fund behoben'
+    blueprint.publishJob -> registry 'Digest, Signatur, dann Tag'
+    registry -> consumers 'Renovate öffnet PR mit neuem Digest'
+  }
+
+  dynamic view emergency {
+    title 'Notfall: Rollback und Sperre'
+    variant sequence
+    platformTeam -> blueprint.publishJob 'startet Rollback auf festen Tag'
+    blueprint.publishJob -> registry 'prüft Signatur, setzt Tag zurück'
+    registry -> consumers 'Renovate öffnet PR mit altem Digest'
+    platformTeam -> blueprint.repo 'setzt hold im Katalog'
+    blueprint.repo -> blueprint.planJob 'Variante wird ausgelassen'
+  }
+}

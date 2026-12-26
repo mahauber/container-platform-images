@@ -1,0 +1,19 @@
+[nodes]
+"sources" = { x = 60, y = 40, label_width = 170 }
+"cveData" = { x = 60, y = 240, label_width = 170 }
+"platformTeam" = { x = 440, y = 40, label_width = 170, label_pos = "right" }
+"blueprint" = { x = 440, y = 240, label_width = 170 }
+"signing" = { x = 820, y = 40, label_width = 170 }
+"registry" = { x = 820, y = 240, label_width = 170 }
+"consumers" = { x = 1200, y = 240, label_width = 170 }
+"productTeam" = { x = 1200, y = 40, label_width = 170, label_pos = "right" }
+
+[edges]
+"sources -> blueprint" = { exit = "right", entry = ["top", 0.2], waypoints = [[300, 64], [300, 180], [450, 180]], label_at = -0.6 }
+"cveData -> blueprint" = { exit = "right", entry = "left" }
+"platformTeam -> blueprint" = { exit = ["bottom", 0.7], entry = ["top", 0.7], label_at = 0.3 }
+"blueprint -> signing" = { exit = ["right", 0.2], entry = "left", waypoints = [[720, 250], [720, 64]], label_at = 0.2 }
+"blueprint -> registry" = { exit = ["right", 0.7], entry = ["left", 0.7] }
+"registry -> blueprint" = { hide = true }
+"registry -> consumers" = { exit = "right", entry = "left" }
+"productTeam -> consumers" = { exit = "bottom", entry = "top" }

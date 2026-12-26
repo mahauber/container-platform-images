@@ -1,0 +1,42 @@
+# Technisches Konzept
+
+## Pipeline
+
+![Pipeline mit getrennten Rechten](../../diagrams/pipeline.drawio.png)
+
+`publish` erhält den Kandidaten von `build` und von `verify` nur das Urteil. Ein manipulierter Scanner könnte also einen
+Fund verschweigen, aber kein Image verändern: Ein Siegel über Build-Daten und Stücklisten wandert als Ausgabe des
+Build-Jobs an `publish`, das jede Abweichung ablehnt. Anlass für diese Trennung ist der Angriff auf den Scanner Trivy im
+März 2026.
+
+## Änderungen erkennen
+
+Aus Definition, Parent und allen Paketversionen entsteht ein Fingerabdruck. Er steht im signierten Herkunftsnachweis des
+veröffentlichten Images. Stimmt der Fingerabdruck des neuen Kandidaten damit überein, wird der Kandidat verworfen. So
+entsteht nachts kein neues Release ohne Anlass, und die Abnehmer bleiben von leeren Pull Requests verschont.
+
+## Stückliste und Scan
+
+Syft erzeugt alle Stücklisten, auch für apko-Images. Der Grund ist ein Befund aus dem Versuch: In den Stücklisten von
+apko erkannte der Scanner Grype die Distribution nicht und meldete null Funde, obwohl 19 bekannte Schwachstellen
+enthalten waren. Ein Scan ohne erkannte Distribution gilt deshalb als Fehler, und ein Test prüft dauerhaft, ob der
+Scanner eine bekannte Schwachstelle findet.
+
+Blockiert wird ein Fund, der neu ist und für den es eine Korrektur gibt. Enthält das veröffentlichte Image denselben Fund
+bereits, wird der Kandidat trotzdem veröffentlicht, denn er ist nicht schlechter und behebt womöglich anderes.
+
+## Signatur und Nachweise
+
+Jedes Release trägt eine Signatur, einen Herkunftsnachweis nach SLSA sowie je Architektur Stückliste und Scan-Ergebnis.
+Auf GitHub signiert die Pipeline ohne Schlüssel über ihre OIDC-Identität. Auf Azure DevOps steht dieses Verfahren mit dem
+öffentlichen Sigstore-Dienst nicht zur Verfügung, dort liegt der Schlüssel in einem Key Vault. Der Tag wird erst gesetzt,
+wenn die Signatur geprüft ist.
+
+## Härtung
+
+Laufzeit-Images enthalten keine Compiler und starten als Benutzer 65532. Die Tests laufen ohne Netz, ohne Capabilities
+und mit schreibgeschütztem Dateisystem, also unter Bedingungen, wie sie ein gehärteter Cluster vorgibt.
+
+## Werkzeuge
+
+Alle Werkzeuge sind mit Version und Prüfsumme festgeschrieben, Aktionen und Upstream-Images über ihren Digest.
