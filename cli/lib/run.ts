@@ -12,10 +12,13 @@ export function run(cmd: string, args: string[], env: Record<string, string> = {
   });
 }
 
-export async function inBatches<T, R>(items: Iterable<T>, work: (item: T) => Promise<R>, size = 4): Promise<R[]> {
-  const queue = [...items];
+export async function inParallel<T, R>(items: Iterable<T>, work: (item: T) => Promise<R>, limit = 6): Promise<R[]> {
+  const queue = [...items].entries();
   const results: R[] = [];
-  while (queue.length) results.push(...(await Promise.all(queue.splice(0, size).map(work))));
+  const worker = async () => {
+    for (const [index, item] of queue) results[index] = await work(item);
+  };
+  await Promise.all(Array.from({ length: limit }, worker));
   return results;
 }
 

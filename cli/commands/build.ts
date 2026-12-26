@@ -5,7 +5,7 @@ import { type Context, folderOf, say } from "../lib/context.ts";
 import { normalise, platformDigests, readJson } from "../lib/layout.ts";
 import { attestation, PROVENANCE, publishedDigest, verifySignature } from "../lib/registry.ts";
 import { fingerprint, hashFolders } from "../lib/release.ts";
-import { inBatches, must } from "../lib/run.ts";
+import { inParallel, must } from "../lib/run.ts";
 import { type Build, load, save, seal, slug } from "../lib/state.ts";
 
 type Published = { digest: string; fingerprint?: string };
@@ -33,7 +33,7 @@ export async function build(
     if (state.status === "changed") seals[image.id] = seal(folder);
     say(`${image.id}: ${state.status}${state.detail ? `, ${state.detail}` : ""}`);
   };
-  for (const level of levels(selected)) await inBatches(level, buildOne);
+  for (const level of levels(selected)) await inParallel(level, buildOne);
   for (const image of selected) {
     const folder = folderOf(context, image);
     if (load<Build>(folder, "build")?.status !== "changed") {

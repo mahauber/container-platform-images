@@ -97,8 +97,8 @@ describe("selection", () => {
     expect(changedImages(catalog, ["cli/main.ts"])).toHaveLength(catalog.images.size);
   });
 
-  test("ignores tests of the tool", () => {
-    expect(changedImages(catalog, ["cli/lib/catalog_test.ts"])).toEqual([]);
+  test("ignores tests of the tool and the overview pages", () => {
+    expect(changedImages(catalog, ["cli/lib/catalog_test.ts", "cli/site/style.css", "cli/lib/html.ts"])).toEqual([]);
   });
 
   test("groups jobs by level and names the parent only when it is part of the run", () => {

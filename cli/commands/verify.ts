@@ -6,12 +6,12 @@ import { type Context, folderOf, say } from "../lib/context.ts";
 import { gate } from "../lib/findings.ts";
 import { dockerArchive, imageConfig } from "../lib/layout.ts";
 import { publishedDigest } from "../lib/registry.ts";
-import { inBatches, must, run } from "../lib/run.ts";
+import { inParallel, must, run } from "../lib/run.ts";
 import { type Build, load, save, slug, type Verify } from "../lib/state.ts";
 import { grype, publishedFindings } from "./scan.ts";
 
 export async function verify(context: Context): Promise<boolean> {
-  const results = await inBatches(context.catalog.images.values(), (image) => verifyImage(context, image));
+  const results = await inParallel(context.catalog.images.values(), (image) => verifyImage(context, image));
   return results.every(Boolean);
 }
 

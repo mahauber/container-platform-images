@@ -160,7 +160,8 @@ export function lineage(catalog: Catalog, image: Image): Image[] {
 }
 
 export function changedImages(catalog: Catalog, files: string[]): string[] {
-  const tool = (file: string) => file === "mise.toml" || (file.startsWith("cli/") && !file.endsWith("_test.ts"));
+  const unrelated = /_test\.ts$|^cli\/(site\/|commands\/site\.ts|lib\/html\.ts)/;
+  const tool = (file: string) => file === "mise.toml" || (file.startsWith("cli/") && !unrelated.test(file));
   if (files.some(tool)) return [...catalog.images.keys()];
   return [...catalog.images.values()]
     .filter((image) => files.some((file) => file.startsWith(`images/${image.path}/`)))

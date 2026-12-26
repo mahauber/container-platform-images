@@ -14,9 +14,9 @@ import {
   SBOM,
   tags,
 } from "../lib/registry.ts";
-import { inBatches } from "../lib/run.ts";
+import { inParallel } from "../lib/run.ts";
 import { slug } from "../lib/state.ts";
-import { grype, merge } from "./scan.ts";
+import { scanDocuments } from "./scan.ts";
 
 const RELEASES_SHOWN = 10;
 
@@ -32,7 +32,7 @@ export async function site(context: Context, target: string): Promise<void> {
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
   const images = order(context.catalog);
-  const entries = await inBatches(images, async (image) => {
+  const entries = await inParallel(images, async (image) => {
     const empty: Entry = {
       image,
       children: images.filter((child) => child.parent === image.id).map((child) => child.id),
@@ -93,7 +93,7 @@ async function collect(context: Context, image: Image, empty: Entry, path: strin
       writeFileSync(join(path, sbom), JSON.stringify(document));
       const size = await compressedSize(`${repository}@${manifest}`);
       const entry: PlatformEntry = { platform, digest: manifest, size, packages: spdxPackages(document), sbom };
-      return { entry, findings: await grype(join(path, sbom)) };
+      return { entry, file: join(path, sbom), content: document };
     }),
   );
   const releases = await Promise.all(
@@ -104,7 +104,7 @@ async function collect(context: Context, image: Image, empty: Entry, path: strin
   const exceptions = context.exceptions.filter(
     (entry) => entry.expires >= today && (!entry.image || entry.image === image.id || entry.image === image.name),
   );
-  const findings = merge(details.map((detail) => detail.findings));
+  const findings = await scanDocuments(details);
   const [source] = record.buildDefinition.resolvedDependencies;
   return {
     ...empty,

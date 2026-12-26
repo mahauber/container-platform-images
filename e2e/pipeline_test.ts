@@ -119,6 +119,7 @@ describe("inputs", () => {
   test("a child refuses a parent that is not signed", async () => {
     const parent = `${registry}/alpine:3.24`;
     await ok("crane", "mutate", "--platform", platform, parent, "--label", "changed=yes", "--tag", parent);
+    rmSync(join(work, "out"), { recursive: true, force: true });
     const result = await tryCli("build", "nginx:1.30", "--platform", platform);
     expect(result.code).toBe(1);
     expect(state("nginx:1.30").detail).toContain("no signatures found");
