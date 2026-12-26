@@ -27,6 +27,10 @@ apko erkannte der Scanner Grype die Distribution nicht und meldete null Funde, o
 enthalten waren. Ein Scan ohne erkannte Distribution gilt deshalb als Fehler, und ein Test prüft dauerhaft, ob der
 Scanner eine bekannte Schwachstelle findet.
 
+Trivy wurde verglichen und verworfen: In den Debian-Stücklisten von Syft erkannte es die Distribution nicht und meldete null
+statt 216 Funde. Beim direkten Scan von vier Images fand es keine behebbare Lücke ab „hoch“, die Grype nicht kannte,
+übersah aber 57 in Node und Python, die als Programm und nicht als Paket im Image lagen.
+
 Blockiert wird ein Fund, der neu ist und für den es eine Korrektur gibt. Enthält das veröffentlichte Image denselben Fund
 bereits, wird der Kandidat trotzdem veröffentlicht, denn er ist nicht schlechter und behebt womöglich anderes.
 

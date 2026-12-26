@@ -23,6 +23,11 @@ export async function publishedPlatforms(repository: string, digest: string): Pr
   );
 }
 
+export async function compressedSize(ref: string): Promise<number> {
+  const { layers } = JSON.parse(await must("crane", ["manifest", ref])) as { layers: { size: number }[] };
+  return layers.reduce((sum, layer) => sum + layer.size, 0);
+}
+
 export async function tags(repository: string): Promise<string[]> {
   return (await must("crane", ["ls", repository])).split("\n").filter(Boolean);
 }

@@ -28,6 +28,9 @@ the tests pass:
 { "extends": ["config:recommended", "github>mahauber/container-platform-images//renovate/consumers"] }
 ```
 
+The [image overview](https://mahauber.github.io/container-platform-images/) shows every variant with its open findings,
+packages, SBOMs and releases.
+
 ## How a release happens
 
 1. `plan` selects the variants and everything that builds on them. Every variant then runs as a job chain of its own, all

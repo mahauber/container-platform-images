@@ -6,6 +6,7 @@ import { plan } from "./commands/plan.ts";
 import { publish } from "./commands/publish.ts";
 import { rollback } from "./commands/rollback.ts";
 import { scanPublished } from "./commands/scan.ts";
+import { site } from "./commands/site.ts";
 import { endOfLife, list, summary } from "./commands/summary.ts";
 import { verify } from "./commands/verify.ts";
 import { brokenDefinitions, jobs, parseCatalog } from "./lib/catalog.ts";
@@ -22,6 +23,7 @@ Commands:
   publish                  push, sign, attest and tag the verified candidates
   summary                  print the result as Markdown, exit 1 when an image failed
   scan                     scan the published SBOMs and print open findings as Markdown
+  site                     write the image overview as static pages to <out>/site
   rollback <variant> <to>  move the moving tag back to a release tag or digest
 
 Selection for plan, can be combined:
@@ -150,6 +152,9 @@ async function main(): Promise<number> {
       console.log(lines.length ? lines.join("\n") : "No open findings.");
       return 0;
     }
+    case "site":
+      await site(context(), resolve(root, values.out, "site"));
+      return 0;
     case "rollback":
       if (rest.length !== 2) return usage();
       await rollback(context(), rest[0], rest[1], values["dry-run"]);

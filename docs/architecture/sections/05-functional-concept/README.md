@@ -32,6 +32,12 @@ folgen alle abhängigen Images im selben Lauf. Anwendungen erhalten danach ihren
 Fehlt eine Korrektur, hilft kein Neubau. Der Fund erscheint in einem Issue, das die Pipeline aktuell hält. Wer ihn
 begründet akzeptiert, trägt eine Ausnahme mit Ablaufdatum ein; danach zählt er wieder.
 
+## Übersicht
+
+Eine statische Seite zeigt jede Variante mit offenen Funden, Paketen, Stücklisten zum Herunterladen und bisherigen
+Releases. Sie entsteht nach jedem Lauf aus der Registry und braucht keinen eigenen Dienst. Bei internen Images gehört sie
+in ein internes Netz, weil sie offene Schwachstellen nennt.
+
 ## Notfall
 
 ![Rollback und Sperre im Notfall](../../diagrams/emergency.drawio.png)
