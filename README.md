@@ -21,6 +21,13 @@ FROM ghcr.io/mahauber/container-platform-images/python:3.14-dev@sha256:… AS bu
 FROM ghcr.io/mahauber/container-platform-images/python:3.14@sha256:…
 ```
 
+Repositories that use the images extend the Renovate preset. It opens a pull request per new digest and merges it when
+the tests pass:
+
+```json
+{ "extends": ["config:recommended", "github>mahauber/container-platform-images//renovate/consumers"] }
+```
+
 ## How a release happens
 
 1. `plan` selects the variants and everything that builds on them.

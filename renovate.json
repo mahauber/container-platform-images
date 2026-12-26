@@ -1,0 +1,58 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Berlin",
+  "minimumReleaseAge": "3 days",
+  "enabledManagers": ["custom.regex", "github-actions", "mise", "pip-compile"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Upstream images in catalog.yaml",
+      "managerFilePatterns": ["/^catalog\\.yaml$/"],
+      "matchStrings": ["UPSTREAM: (?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Local registry in hack/setup.sh",
+      "managerFilePatterns": ["/^hack/setup\\.sh$/"],
+      "matchStrings": [
+        "REGISTRY_IMAGE=(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "pip-compile": {
+    "managerFilePatterns": ["/^images/.+/requirements\\.txt$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Patches and digests of upstream images merge when the image check passes",
+      "matchManagers": ["custom.regex"],
+      "matchUpdateTypes": ["patch", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "A new version line is a new variant in catalog.yaml, not an update",
+      "matchFileNames": ["catalog.yaml"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "A new version line is a new variant in catalog.yaml, not an update",
+      "matchFileNames": ["catalog.yaml"],
+      "matchPackageNames": ["docker.io/library/python", "mcr.microsoft.com/dotnet/aspnet"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "This registry publishes no release date",
+      "matchPackageNames": ["mcr.microsoft.com/**"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "matchManagers": ["mise"],
+      "groupName": "mise tools"
+    }
+  ]
+}
